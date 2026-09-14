@@ -60,13 +60,30 @@ function normalize(text) {
 // vrais fils d infrastructure. Le signal existait, il etait noye dans le bruit.
 const _cache = new Map();
 
+function isMotChar(c) {
+  return (c >= "a" && c <= "z") || (c >= "0" && c <= "9");
+}
+
+// Recherche litterale insensible a la casse avec bornes [a-z0-9].
+// Pas de RegExp dynamique : le terme est un litteral (pas de ReDoS).
 function termRegex(term) {
   let re = _cache.get(term);
   if (!re) {
-    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const needle = term.toLowerCase();
     // Bornes sur caracteres alphanumeriques plutot que \b : \b coupe sur les
     // accents, ce qui ferait matcher "ia" dans "matériau".
-    re = new RegExp("(?<![a-z0-9])" + escaped + "(?![a-z0-9])", "i"); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp
+    re = {
+      test(haystack) {
+        const hay = String(haystack).toLowerCase();
+        let i = -1;
+        while ((i = hay.indexOf(needle, i + 1)) !== -1) {
+          const before = i > 0 ? hay[i - 1] : "";
+          const after = i + needle.length < hay.length ? hay[i + needle.length] : "";
+          if (!isMotChar(before) && !isMotChar(after)) return true;
+        }
+        return false;
+      },
+    };
     _cache.set(term, re);
   }
   return re;

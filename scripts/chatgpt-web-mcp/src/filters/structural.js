@@ -16,7 +16,8 @@ function getPath(obj, dotted) {
   let cur = obj;
   for (const part of dotted.split(".")) {
     if (cur === null || typeof cur !== "object") return undefined;
-    cur = cur[part]; // nosemgrep: lecture seule, chemins issus de la policy locale, aucune assignation.
+    if (!Object.prototype.hasOwnProperty.call(cur, part)) return undefined;
+    cur = cur[part];
   }
   return cur;
 }
