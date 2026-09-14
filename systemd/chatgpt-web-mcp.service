@@ -1,0 +1,35 @@
+[Unit]
+Description=Serveur MCP ChatGPT Web (transport stdio)
+Documentation=file:///opt/chatgpt-web-mcp/README.md
+After=network.target
+
+[Service]
+# Le transport est stdio : le serveur est demarre par son client MCP, pas par
+# systemd. Cette unite existe pour le tenir pret et le rendre inspectable ;
+# elle reste `oneshot` de verification plutot que de simuler un demon qui
+# n aurait personne au bout de son entree standard.
+Type=oneshot
+RemainAfterExit=yes
+User=chatgptmcp
+Group=chatgptmcp
+WorkingDirectory=/opt/chatgpt-web-mcp
+UMask=0077
+Environment=HOME=/home/chatgptmcp
+ExecStart=/usr/bin/node /opt/chatgpt-web-mcp/src/cli.js doctor
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=no
+ReadWritePaths=/home/chatgptmcp /srv/vault-spool/queue /srv/vault-spool/tmp
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryMax=512M
+
+SyslogIdentifier=chatgpt-web-mcp
+
+[Install]
+WantedBy=multi-user.target

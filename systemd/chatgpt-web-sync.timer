@@ -1,0 +1,18 @@
+[Unit]
+Description=Collecte ChatGPT Web a :20 (avant l entretien ConvIA de :30)
+
+[Timer]
+# 00:20 a 03:20 et 08:20 a 23:20, heure de Paris. Rien entre 04:20 et 07:20.
+#
+# Le fuseau est ecrit EXPLICITEMENT : l horloge du VPS est en UTC, donc sans lui
+# la collecte deriverait d une heure a chaque changement d heure et ne serait
+# plus alignee sur l entretien ConvIA de :30. Suffixe supporte depuis systemd 252.
+OnCalendar=*-*-* 00,01,02,03,08,09,10,11,12,13,14,15,16,17,18,19,20,21,22,23:20:00 Europe/Paris
+Persistent=false
+# Aucun jitter : le budget avant :30 est calcule au depart exact.
+RandomizedDelaySec=0
+AccuracySec=1s
+Unit=chatgpt-web-sync.service
+
+[Install]
+WantedBy=timers.target

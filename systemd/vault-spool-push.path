@@ -1,0 +1,12 @@
+[Unit]
+Description=Declenchement du pousseur des qu une intention est deposee
+
+[Path]
+# PathExistsGlob sur les FICHIERS de la file, et non PathChanged sur le
+# repertoire : PathChanged se declencherait aussi sur les ecritures partielles
+# de tmp/, donc sur des intentions incompletes.
+PathExistsGlob=/srv/vault-spool/queue/*.json
+Unit=vault-spool-push.service
+
+[Install]
+WantedBy=multi-user.target

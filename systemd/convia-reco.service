@@ -1,0 +1,78 @@
+[Unit]
+Description=Moteur de recommandations ConvIA (agregation 7 j des meta-analyses, AGY CLI)
+Documentation=file:///srv/docs/reference/services.md
+After=network-online.target convia-analyse.service
+Wants=network-online.target
+OnFailure=notify-failure@%n.service
+
+[Service]
+Type=oneshot
+# User=convia, et non un compte neuf. Motif decisif : l'AGY CLI n'est PAS
+# authentifiee par une cle d'API, mais par le jeton OAuth 0600 du profil confine
+# de `convia`. Creer un compte dedie imposerait de DUPLIQUER ce secret - une
+# regression de securite bien pire que le partage de compte. `convia` n'a ni
+# sudo, ni le groupe docker, ni l'execution de send_telegram.sh : il reste non
+# privilegie.
+User=convia
+Group=convia
+# Depot des notifications dans le spool draine par llm-wiki-poll (root).
+# Ce service n'a JAMAIS l'execution de send_telegram.sh (0700 root) - adr/0008.
+SupplementaryGroups=llmspool
+EnvironmentFile=-/etc/default/convia-reco
+Environment=HOME=/var/lib/convia
+Environment=RCLONE_CONFIG=/var/lib/convia/rclone.conf
+Environment=CONVIA_STATE=/var/lib/convia
+Environment=CONVIA_SPOOL=/var/lib/llm-wiki/notify-spool
+Environment=CONVIA_RECO_DIR=/srv/recommandations
+Environment=CONVIA_RECO_REMOTE=reco-drive:
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+WorkingDirectory=/var/lib/convia
+ExecStart=/usr/bin/python3 -u /usr/local/bin/convia_reco.py
+# 75 = quota AGY atteint. adr/0007 : sortie NOMINALE, pas une panne. Un fichier
+# de repli mecanique est publie quand meme ; laisser 75 declencher OnFailure
+# noierait la premiere vraie panne sous les fausses alertes.
+SuccessExitStatus=75
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=convia-reco
+TimeoutStartSec=30min
+Nice=10
+
+# --- bac a sable : les rapports agreges derivent d'une entree hostile (adr/0008)
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# UMask=0022 et non 0077 : le livrable doit etre lisible SANS sudo. C'est la
+# raison d'etre de /srv/recommandations, par opposition aux rapports de run qui
+# restent en 0700 convia.
+UMask=0022
+ReadWritePaths=/srv/recommandations
+ReadWritePaths=/var/lib/convia
+ReadWritePaths=/var/lib/llm-wiki/notify-spool
+InaccessiblePaths=/srv/docs /srv/vault-mirror /run/docker.sock /var/run/docker.sock
+
+[Install]
+WantedBy=multi-user.target

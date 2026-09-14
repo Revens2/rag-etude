@@ -1,0 +1,7 @@
+# Durcissement — surcharge. Le docker-compose.yml d'origine n'est pas modifie.
+services:
+  couchdb:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    # L'entrypoint ajuste les droits de /opt/couchdb/data puis abandonne root.
+    cap_add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]

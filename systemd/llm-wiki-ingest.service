@@ -1,0 +1,14 @@
+[Unit]
+Description=LLM Wiki Weekly Ingestion Service
+After=network.target
+
+[Service]
+Type=oneshot
+User=juliann
+WorkingDirectory=/home/juliann/llm-wiki
+ExecStart=/home/juliann/llm-wiki/ingest.sh
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

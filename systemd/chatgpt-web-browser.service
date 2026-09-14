@@ -1,0 +1,50 @@
+[Unit]
+Description=Browser worker ChatGPT Web (proprietaire unique du profil)
+Documentation=file:///opt/chatgpt-web-mcp/README.md
+After=network-online.target
+StartLimitBurst=5
+StartLimitIntervalSec=600
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chatgptmcp
+Group=chatgptmcp
+WorkingDirectory=/opt/chatgpt-web-mcp
+UMask=0077
+
+# Un affichage virtuel prive. Aucun port graphique n est ouvert : l acces de
+# maintenance passe par un tunnel SSH, jamais par VNC/noVNC expose.
+Environment=HOME=/home/chatgptmcp
+Environment=DISPLAY=:99
+Environment=CGW_BROWSER_PORT=8797
+ExecStartPre=/usr/bin/install -d -m 0700 -o chatgptmcp -g chatgptmcp /home/chatgptmcp/profile
+ExecStart=/opt/chatgpt-web-mcp/bin/browser-worker.sh
+
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=30
+
+# Le navigateur a besoin de son bac a sable : on ne desactive ni les espaces de
+# noms ni les capacites qu il utilise pour s isoler lui-meme. Le durcissement
+# porte sur ce qui l entoure.
+NoNewPrivileges=no
+PrivateTmp=yes
+ProtectHome=no
+ProtectSystem=full
+ReadWritePaths=/home/chatgptmcp
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+MemoryMax=4G
+CPUQuota=200%
+
+# Les logs ne doivent jamais contenir de contenu de conversation ni de secret.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chatgpt-web-browser
+
+[Install]
+WantedBy=multi-user.target

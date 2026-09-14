@@ -1,0 +1,12 @@
+[Unit]
+Description=Regles nftables de sortie pour llmingest
+After=network-pre.target nftables.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/llm-ingest.nft
+
+[Install]
+WantedBy=multi-user.target

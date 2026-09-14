@@ -1,0 +1,11 @@
+[Unit]
+OnFailure=notify-failure@%n.service
+Description=Scrutation des jalons llm-wiki (reprise ingestion / lint / spool Telegram)
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/usr/local/bin/llm_wiki_poll.sh
+TimeoutStartSec=5min
+StandardInput=null

@@ -1,0 +1,17 @@
+# Jamais de secrets : forme, pas valeurs.
+*.env
+.env*
+*.pem
+*.key
+*.crt
+*credential*
+*secret*
+*token*
+*.bak
+*.bak.*
+*.pre-*
+node_modules/
+__pycache__/
+*.pyc
+*.npy
+.DS_Store

@@ -1,0 +1,101 @@
+# Passerelle durcie devant le MCP vault (ngrok -> ici -> python 8787)
+# Le secret d'URL reste l'authentification (claude.ai ne peut pas envoyer de
+# header Bearer). On ajoute autour : rate-limit, journalisation, bannissement.
+#
+# IDENTIFICATION DU CLIENT
+# Le trafic arrive par le tunnel ngrok : $remote_addr vaut 127.0.0.1 et la
+# vraie IP est dans X-Forwarded-For. On NE lit PAS cet en-tete brut : un client
+# peut envoyer son propre X-Forwarded-For, que ngrok se contente de completer
+# ("1.2.3.4, <vraie ip>"). Utiliser la valeur brute laissait donc bannir une IP
+# arbitraire et echapper au blocage.
+# real_ip_recursive parcourt la chaine de droite a gauche et ne fait confiance
+# qu'a 127.0.0.1 (ngrok) : $remote_addr redevient la vraie IP, non falsifiable.
+set_real_ip_from 127.0.0.1;
+set_real_ip_from ::1;
+real_ip_header   X-Forwarded-For;
+real_ip_recursive on;
+
+# Liste de bannissement alimentee par fail2ban (jail mcp-probe)
+geo $remote_addr $mcp_banned {
+    default 0;
+    include /etc/nginx/mcp-banned.conf;
+}
+
+limit_req_zone  $binary_remote_addr zone=mcp_req:10m  rate=30r/s;
+limit_conn_zone $binary_remote_addr zone=mcp_conn:10m;
+
+# $time_local en tete : indispensable, fail2ban doit pouvoir dater les lignes.
+log_format mcp_fmt '$time_local $remote_addr "$request_method $uri" $status ua="$http_user_agent" rt=$request_time';
+
+server {
+    listen 127.0.0.1:8788;
+    # Ecoute Tailscale : voie d acces des clients CLI (Claude Code, AGY) par Bearer.
+    # Jamais 0.0.0.0 -- le tunnel ngrok reste la seule exposition publique.
+    listen 10.200.114.203:8788;
+    server_name _;
+
+    server_tokens off;
+    client_max_body_size 2m;
+    client_body_timeout 20s;
+
+    limit_req  zone=mcp_req burst=100 nodelay;
+    limit_conn mcp_conn 30;
+    limit_req_status 429;
+    limit_conn_status 429;
+
+    access_log /var/log/nginx/mcp_access.log mcp_fmt;
+    error_log  /var/log/nginx/mcp_error.log;
+
+    # IP bannie par fail2ban -> coupure seche
+    if ($mcp_banned) { return 444; }
+
+    # seules les methodes utilisees par MCP streamable-http (+ HEAD, employe
+    # par claude.ai pendant la phase de decouverte)
+    if ($request_method !~ ^(GET|HEAD|POST|DELETE|OPTIONS)$) { return 444; }
+
+    # Decouverte OAuth. Avant de se connecter, claude.ai sonde ces chemins pour
+    # savoir s'il doit s'authentifier. Il faut leur repondre un 404 PROPRE :
+    # cela signifie "ce serveur n'utilise pas OAuth" et le client se rabat sur
+    # l'URL secrete. Un 444 (connexion coupee sans reponse) etait interprete
+    # comme un echec d'enregistrement -> "Impossible de s'inscrire aupres du
+    # service de connexion". Doit rester AVANT le "location /" fourre-tout.
+    # Routes du serveur d autorisation OAuth. Elles doivent etre publiques : c est par
+    # la que le client decouvre ou s authentifier. Le 404 delibere qui se trouvait ici
+    # signalait « pas d OAuth » -- voir adr/0015.
+    location ~ ^/(\.well-known/|authorize$|token$|register$|revoke$|consentement$) {
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Host       $host;
+        proxy_set_header X-Real-IP  $remote_addr;
+        proxy_set_header Connection "";
+        proxy_buffering     off;
+        proxy_cache         off;
+        proxy_read_timeout  60s;
+        proxy_send_timeout  60s;
+    }
+
+    # FERMETURE de la variante a slash final (2026-09-05) : le middleware du
+    # serveur reecrivait /mcp/ (chemin « secret » devenu vide apres le retrait du
+    # secret d'URL) en y injectant le jeton statique -- un contournement de
+    # l'OAuth, confirme depuis l'exterieur via le tunnel ngrok. Les connecteurs
+    # (claude.ai, ChatGPT) n'appellent que /mcp exact : rien de legitime n'utilise
+    # /mcp/ ni ses sous-chemins. On les coupe net, AVANT le location /mcp.
+    location = /mcp/ { return 404; }
+    location ~ ^/mcp/ { return 404; }
+
+    location /mcp {
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Host       $host;
+        proxy_set_header X-Real-IP  $remote_addr;
+        proxy_set_header Connection "";
+
+        # SSE / streamable-http : pas de tampon, session longue
+        proxy_buffering     off;
+        proxy_cache         off;
+        proxy_read_timeout  3600s;
+        proxy_send_timeout  3600s;
+    }
+
+    location / { return 444; }
+}

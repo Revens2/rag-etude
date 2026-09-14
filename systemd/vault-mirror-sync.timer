@@ -1,0 +1,12 @@
+[Unit]
+Description=Rafraichissement du miroir du vault Obsidian
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=30min
+RandomizedDelaySec=5min
+Persistent=true
+Unit=vault-mirror-sync.service
+
+[Install]
+WantedBy=timers.target

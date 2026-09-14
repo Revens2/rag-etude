@@ -1,0 +1,16 @@
+[Unit]
+Description=Declenchement quotidien du moteur de recommandations ConvIA
+
+[Timer]
+# 08:10 UTC : APRES le run de convia-analyse de 07:33 (cadence ~6 h) et apres la
+# reindexation de 03:45. Les rapports du jour sont donc deja ecrits quand
+# l'agregation demarre. La sentinelle de fraicheur passe ensuite a 09:20 et
+# verra le livrable du jour.
+OnCalendar=*-*-* 08:10:00
+Persistent=true
+RandomizedDelaySec=300
+AccuracySec=1min
+Unit=convia-reco.service
+
+[Install]
+WantedBy=timers.target

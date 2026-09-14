@@ -1,0 +1,47 @@
+[Unit]
+Description=Collecte ChatGPT Web vers ConvIA (une passe)
+Documentation=file:///opt/chatgpt-web-mcp/README.md
+After=chatgpt-web-browser.service
+Wants=chatgpt-web-browser.service
+
+[Service]
+Type=oneshot
+User=chatgptmcp
+Group=chatgptmcp
+WorkingDirectory=/opt/chatgpt-web-mcp
+UMask=0077
+Environment=HOME=/home/chatgptmcp
+
+# Budget : le timer part a :20, l entretien ConvIA part a :30. A 7 minutes on
+# cesse de prendre de nouveaux elements, on termine l element courant, on
+# checkpointe et on sort. Le run suivant reprend a l offset conserve.
+Environment=CGW_BUDGET_MS=420000
+# ChatGPT limite fermement la lecture des fils : mesure du 2026-09-09, un
+# espacement de 1,2 s declenchait encore des 429 en rafale. 3 s tient le rythme
+# sans reprise, et le backfill peut prendre plusieurs runs -- c est prevu.
+Environment=CGW_MIN_INTERVAL_MS=3000
+ExecStart=/usr/bin/node /opt/chatgpt-web-mcp/src/cli.js sync-now
+
+# Plus court que l intervalle entre deux timers : une passe qui part en vrille ne
+# doit jamais chevaucher la suivante ni bloquer l entretien de :30.
+TimeoutStartSec=540
+StandardInput=null
+Nice=10
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=no
+# Le seul chemin d ecriture hors de son etat : la file du spool vault, ou il
+# depose des intentions. Il n ecrit jamais dans le miroir ni sur Drive.
+ReadWritePaths=/home/chatgptmcp /srv/vault-spool/queue /srv/vault-spool/tmp
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryMax=1G
+
+SyslogIdentifier=chatgpt-web-sync

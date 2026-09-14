@@ -1,0 +1,20 @@
+name: juliann-sync
+
+services:
+  couchdb:
+    image: couchdb:3.5
+    container_name: couchdb-juliann
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=zVx_4pn-qut_3mepWz
+    ports:
+      - "10.200.114.203:5984:5984"
+    volumes:
+      - couchdb_data:/opt/couchdb/data
+      - ./local.ini:/opt/couchdb/etc/local.ini
+    restart: always
+
+volumes:
+  couchdb_data:
+    external: true
+    name: obsidian-sync_couchdb_data

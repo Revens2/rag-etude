@@ -1,0 +1,13 @@
+[Unit]
+OnFailure=notify-failure@%n.service
+Description=Synchronisation raw/ depuis Google Drive (rclone)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=juliann
+Group=juliann
+ExecStart=/usr/local/bin/llm_wiki_sync.sh
+TimeoutStartSec=2h
+StandardInput=null

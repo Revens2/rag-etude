@@ -1,0 +1,11 @@
+[Unit]
+Description=Cloudflare quick tunnel for vault MCP
+After=vault-mcp.service
+Requires=vault-mcp.service
+[Service]
+User=juliann
+ExecStart=/home/juliann/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8787
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Controle quotidien de fraicheur de la chaine ConvIA
+
+[Timer]
+# 09:20 UTC : apres le run de convia-analyse de 07:33 et la reindexation de 03:45,
+# donc sur un etat du jour deja stabilise.
+OnCalendar=*-*-* 09:20:00
+Persistent=true
+RandomizedDelaySec=300
+AccuracySec=1min
+Unit=convia-staleness.service
+
+[Install]
+WantedBy=timers.target

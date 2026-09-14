@@ -1,0 +1,35 @@
+[Unit]
+OnFailure=notify-failure@%n.service
+Description=Audit RAG llm-wiki (lecture seule)
+After=network.target
+
+[Service]
+Type=oneshot
+User=llmlint
+Group=llmlint
+ExecStart=/usr/local/bin/llm_wiki_lint_run.sh
+TimeoutStartSec=30min
+StandardInput=null
+
+# Immuabilite garantie par le noyau : une ecriture dans le RAG echoue en EROFS.
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/srv/obsidian-vault
+InaccessiblePaths=/srv/obsidian-vault/raw
+InaccessiblePaths=/srv/obsidian-vault/.staging
+ReadWritePaths=/var/lib/llm-wiki-lint /var/lib/llm-wiki/notify-spool
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+UMask=0027

@@ -1,0 +1,12 @@
+[Unit]
+Description=Verification quotidienne des recommandations ConvIA
+
+[Timer]
+# Avant convia-reco (08:10) : une regression detectee le matin est reinjectee
+# dans le rapport du jour meme.
+OnCalendar=*-*-* 07:40:00
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target

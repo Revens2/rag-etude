@@ -1,0 +1,36 @@
+[Unit]
+Description=Bot Telegram de decision des recommandations ConvIA
+Documentation=file:///usr/local/bin/convia_decide_bot.py
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=convia
+Group=convia
+# Lu par systemd EN ROOT, puis le service descend sur l'utilisateur convia :
+# le token n'est jamais copie dans un fichier lisible par le service.
+EnvironmentFile=/etc/default/telegram_notify
+EnvironmentFile=-/etc/convia/decide.env
+ExecStart=/usr/bin/python3 -u /usr/local/bin/convia_decide_bot.py
+Restart=always
+RestartSec=10
+
+# Le bot ouvre une surface entrante : on la reduit au strict necessaire.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+ReadWritePaths=/var/lib/convia
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Verification des recommandations ConvIA (sondes ecrites a la main)
+Documentation=file:///usr/local/bin/convia_verif.sh
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/convia_verif.sh
+# Une sonde en echec (exit 1) est un resultat NORMAL : elle signale une regression,
+# elle ne signale pas une panne du verificateur.
+SuccessExitStatus=0 1
+TimeoutStartSec=300
+Nice=10

@@ -1,0 +1,9 @@
+[Unit]
+Description=LLM Wiki Weekly Ingestion Timer (Sunday 23:00)
+
+[Timer]
+OnCalendar=Sun *-*-* 23:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

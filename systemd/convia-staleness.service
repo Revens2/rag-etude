@@ -1,0 +1,38 @@
+[Unit]
+Description=Sentinelle de fraicheur de la chaine ConvIA (corpus + rapport de meta-analyse)
+Documentation=file:///srv/docs/reference/supervision.md
+After=network-online.target
+Wants=network-online.target
+OnFailure=notify-failure@%n.service
+
+[Service]
+Type=oneshot
+# User=root assume : /var/lib/convia/reports est 0700 convia et send_telegram.sh
+# est 0700 root. Le script ne LIT aucun contenu (stat(2) et find uniquement),
+# donc le corpus hostile (adr/0008) n'entre jamais dans ce processus.
+User=root
+ExecStart=/usr/local/bin/convia_staleness.sh
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=convia-staleness
+TimeoutStartSec=5min
+Nice=15
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/telegram_notify /var/log
+InaccessiblePaths=/run/docker.sock /var/run/docker.sock
+
+[Install]
+WantedBy=multi-user.target

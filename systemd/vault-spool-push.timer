@@ -1,0 +1,17 @@
+[Unit]
+Description=Rattrapage du pousseur du spool (filet du .path unit)
+
+[Timer]
+# Le .path unit rate une intention deposee dans la fenetre de re-armement de
+# son watch inotify, juste apres une execution -- constate au test bout-en-bout
+# du 2026-09-05, ou une ecriture enchainee sur la precedente restait en file.
+# Ce timer n est donc pas un simple filet anti-crash : il borne la latence du
+# pire cas. 20 s est peu couteux, le script sort immediatement si la file est
+# vide, avant meme de prendre le verrou.
+OnBootSec=1min
+OnUnitActiveSec=20s
+AccuracySec=5s
+Unit=vault-spool-push.service
+
+[Install]
+WantedBy=timers.target

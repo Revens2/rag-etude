@@ -1,0 +1,17 @@
+[Unit]
+Description=Scrutation des jalons llm-wiki toutes les 2 minutes
+
+[Timer]
+# OnActiveSec : sans lui, un stop/start du timer apres le dernier passage du
+# service laisse OnBootSec et OnUnitActiveSec tous deux echus -> timer
+# "elapsed", plus jamais declenche (constate du 2026-09-09 11:06 au 2026-09-11 :
+# spool Telegram llm-wiki non draine).
+OnActiveSec=1min
+OnBootSec=3min
+OnUnitActiveSec=2min
+AccuracySec=30s
+Persistent=true
+Unit=llm-wiki-poll.service
+
+[Install]
+WantedBy=timers.target

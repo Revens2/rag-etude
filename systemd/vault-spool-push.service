@@ -1,0 +1,19 @@
+[Unit]
+Description=Pousseur du spool d ecriture du vault (adr/0020)
+Documentation=file:///srv/docs/adr/0020-ecriture-du-vault-par-spool.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=juliann
+Group=juliann
+ExecStart=/usr/local/bin/vault_spool_push.sh
+# Superieur a l attente du verrou (flock -w 3600) : sans cela systemd tuerait
+# le pousseur pendant qu il attend legitimement la fin d un rclone sync.
+TimeoutStartSec=4200
+Nice=5
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

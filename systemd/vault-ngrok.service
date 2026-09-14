@@ -1,0 +1,42 @@
+[Unit]
+Description=Tunnel ngrok pour le MCP vault (domaine statique) -- compte dedie, isole
+After=vault-mcp.service
+Requires=vault-mcp.service
+
+[Service]
+User=juliann-app
+Group=juliann-app
+WorkingDirectory=/opt/vault-mcp
+Environment=HOME=/opt/vault-mcp
+# Pointe sur la passerelle nginx durcie (8788), jamais sur le python (8787).
+ExecStart=/opt/vault-mcp/bin/ngrok http --url=impeach-ransack-broadside.ngrok-free.dev 8788 --log=stdout
+Restart=always
+RestartSec=5
+
+# --- Isolation ---
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RemoveIPC=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

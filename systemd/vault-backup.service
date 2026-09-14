@@ -1,0 +1,16 @@
+[Unit]
+Description=Sauvegarde chiffree des volumes du coffre (cle publique seule)
+Documentation=file:///srv/docs/runbooks/recovery-kit-gpg.md
+OnFailure=notify-failure@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/vault_backup.sh
+Environment=RECIPIENT=backups@vps-etude.local
+Environment=REMOTE=gdrive-backups:
+Environment=RETENTION_JOURS=30
+# CIBLES est renseigne au lot 2, quand les volumes du coffre existent.
+Environment=CIBLES=monitoring:/home/juliann/monitoring:monitoring_uptime-kuma-data
+PrivateTmp=true
+ProtectHome=true
+NoNewPrivileges=true

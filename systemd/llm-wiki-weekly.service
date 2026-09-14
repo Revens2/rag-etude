@@ -1,0 +1,11 @@
+[Unit]
+Description=Cycle hebdomadaire llm-wiki : sync Google Drive puis ingestion
+# llm-wiki-sync.service deraccorde le 2026-08-22 : il alimentait
+# /srv/llm-wiki/raw (rclone copy, jamais de suppression), que personne ne
+# lisait. La source est desormais /srv/vault-mirror, tenue a jour par
+# vault-mirror-sync.timer. Voir adr/0012 et reference/services.md.
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/llm_wiki_weekly.sh
+RemainAfterExit=no
