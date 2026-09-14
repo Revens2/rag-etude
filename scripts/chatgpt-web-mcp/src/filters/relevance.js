@@ -66,7 +66,7 @@ function termRegex(term) {
     const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     // Bornes sur caracteres alphanumeriques plutot que \b : \b coupe sur les
     // accents, ce qui ferait matcher "ia" dans "matériau".
-    re = new RegExp("(?<![a-z0-9])" + escaped + "(?![a-z0-9])", "i");
+    re = new RegExp("(?<![a-z0-9])" + escaped + "(?![a-z0-9])", "i"); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp
     _cache.set(term, re);
   }
   return re;
