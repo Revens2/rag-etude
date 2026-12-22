@@ -6,7 +6,7 @@ services:
     container_name: couchdb-juliann
     environment:
       - COUCHDB_USER=admin
-      - COUCHDB_PASSWORD=zVx_4pn-qut_3mepWz
+      - COUCHDB_PASSWORD=${COUCHDB_PASSWORD}
     ports:
       - "10.200.114.203:5984:5984"
     volumes:
